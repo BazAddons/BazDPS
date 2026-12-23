@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: BazDPS
+## Notes: A compact damage meter with live group DPS and total damage.
+## Author: Baz4k
+## Version: 001
+## X-License: MIT
+## X-Copyright: Copyright (C) 2026 Baz Studios LLC
+## X-Curse-Project-ID: 1893993
+## Category: Combat
+## SavedVariables: BazDPSDB, BazErrorsDB
+## IconTexture: Interface\Icons\Ability_Warrior_OffensiveStance
+
+Libs/BazSettings.lua
+Libs/BazLauncher.lua
+Libs/BazShared.lua
+Libs/BazSkin.lua
+Libs/BazHost.lua
+Core.lua
+Meter.lua
+Settings.lua
+Window.lua
+Options.lua
+UserGuide.lua
