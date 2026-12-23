@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: BazDPS
-## Notes: A compact damage meter with live group DPS and total damage.
+## Notes: Damage meter and independent spell suggestions with optional BazBars highlights.
 ## Author: Baz4k
-## Version: 001
+## Version: 002
 ## X-License: MIT
 ## X-Copyright: Copyright (C) 2026 Baz Studios LLC
 ## X-Curse-Project-ID: 1893993
@@ -20,4 +20,5 @@ Meter.lua
 Settings.lua
 Window.lua
 Options.lua
+Rotation.lua
 UserGuide.lua
