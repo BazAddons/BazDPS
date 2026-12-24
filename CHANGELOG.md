@@ -1,4 +1,7 @@
-# Unreleased
+# BazDPS v003
+
+- Fixed overlapping side borders when short meter windows fade.
+- Includes updated BazLib bar textures.
 
 - Open additional meters from the right-click menu or use /bdps add hps and /bdps add threat.
 - Follow live threat against your current enemy alongside damage and healing.

@@ -2,7 +2,7 @@
 ## Title: BazDPS
 ## Notes: Multi-window combat meter for damage, healing and live target threat.
 ## Author: Baz4k
-## Version: 002
+## Version: 003
 ## X-License: MIT
 ## X-Copyright: Copyright (C) 2026 Baz Studios LLC
 ## X-Curse-Project-ID: 1893993

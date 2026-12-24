@@ -156,6 +156,20 @@ assert(frame.bazGame.TopEdge:GetAtlas()==frame.bazGame.BottomEdge:GetAtlas())
 assert(frame.bazGame.TopLeftCorner:GetAtlas()==frame.bazGame.BottomLeftCorner:GetAtlas())
 assert(frame.bazGame.TopRightCorner:GetAtlas()==frame.bazGame.BottomRightCorner:GetAtlas())
 assert(frame.bazGame.TopEdge.coords[2]==1-3/frame.bazGame.BottomEdge:GetHeight() and frame.bazGame.TopEdge.coords[4]==0)
+local function CheckRails(compact)
+    for _,side in ipairs({"Left","Right"}) do
+        local top = frame.bazGame["Top"..side.."Corner"]
+        local bottom = frame.bazGame["Bottom"..side.."Corner"]
+        local minHeight = compact and 34 or 58
+        local span = minHeight + select(5,top:GetPoint()) - select(5,bottom:GetPoint())
+        assert(span-top:GetHeight()-bottom:GetHeight() >= 2, "overlapping side rails")
+        assert(math.abs(bottom.coords[2] - .81) < .001)
+        if compact then
+            assert(math.abs(top.coords[4] - .81) < .001, "bevel crop changed the rail scale")
+        end
+    end
+end
+CheckRails(true)
 assert(not frame.tabBar:IsShown() and not frame.columnHeader:IsShown())
 assert(not frame.footer:IsShown() and not frame.bazClose:IsShown() and not frame.divider:IsShown())
 assert(frame:GetHeight()==barsHeight+16 and list:GetHeight()==barsHeight)
@@ -183,6 +197,7 @@ assert(not frame.grip:IsShown() and not frame.bazClose:IsShown() and frame:GetHe
 BazDPS:Command("compact")
 assert(frame.tabBar:IsShown() and frame.bazGame:IsShown() and frame.bazGame.bazTitleBar)
 assert(frame.bazGame.TopEdge:GetAtlas()=="_UI-Frame-Metal-EdgeTop")
+CheckRails(false)
 assert(not frame.bazClose:IsShown() and not frame.footer:IsShown(), "standard layout lost the locked state")
 BazDPS:Command("unlock")
 assert(frame.bazClose:IsShown() and frame.footer:IsShown() and frame.columnHeader:IsShown())

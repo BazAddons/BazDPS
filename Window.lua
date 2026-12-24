@@ -6,6 +6,39 @@ host.Windows = windows
 host.defaults.extraWindows = {}
 local perWindow = { window=true, visibleBars=true, metric=true, session=true, compact=true, locked=true, fade=true }
 
+-- The Forever corner atlases include long straight side rails. Crop just
+-- those tails so even a one-row window has room for the tiled side edges.
+-- The top bevel is a separate cap whose height is already absent from its UVs.
+local function FitMeterCorners(game, compact)
+    local function Fit(top, bottom)
+        local _, _, _, _, y = bottom:GetPoint()
+        local limit = 16 - (y or 0)
+        local h = bottom:GetHeight()
+        if h > limit then
+            local ax,ay,bx,by,cx,cy,dx,dy = bottom:GetTexCoord()
+            local t = limit / h
+            bottom:SetTexCoord(bx+(ax-bx)*t, by+(ay-by)*t, bx,by,
+                dx+(cx-dx)*t, dy+(cy-dy)*t, dx,dy)
+            bottom:SetHeight(limit)
+        end
+
+        -- The standard layout also reserves 24 units for its tab strip.
+        local _, _, _, _, offset = top:GetPoint()
+        limit = (compact and 16 or 40) + (offset or 0)
+        h = top:GetHeight()
+        if h > limit then
+            local cap = compact and top.bazBevel and top.bazBevel:GetHeight() or 0
+            local t = (limit-cap) / (h-cap)
+            local ax,ay,bx,by,cx,cy,dx,dy = top:GetTexCoord()
+            top:SetTexCoord(ax,ay, ax+(bx-ax)*t, ay+(by-ay)*t,
+                cx,cy, cx+(dx-cx)*t, cy+(dy-cy)*t)
+            top:SetHeight(limit)
+        end
+    end
+    Fit(game.TopLeftCorner, game.BottomLeftCorner)
+    Fit(game.TopRightCorner, game.BottomRightCorner)
+end
+
 -- Keep widget pools, scrolling, drag and fade state local to each frame.
 local function CreateMeterWindow(id)
     local Window = {}
@@ -683,7 +716,8 @@ local function CreateMeterWindow(id)
         end
         if key == "metric" or key == "*" then scrollOffset = 0 end
         local compact, locked = Get("compact"), Get("locked")
-        host:AttachGameFrame(frame, Get("bgOpacity"), not compact)
+        local game = host:AttachGameFrame(frame, Get("bgOpacity"), not compact)
+        if compactShown ~= compact then FitMeterCorners(game, compact) end
         if locked or (compactShown ~= nil and compactShown ~= compact) then
             frame.grip:FinishSizing()
             frame:GetScript("OnDragStop")(frame)

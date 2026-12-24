@@ -267,7 +267,10 @@ function Object:SetParent(parent) self.parent = parent end
 function Object:SetID(id) self.id = id end
 function Object:GetID() return self.id end
 function Object:GetUnboundedStringWidth() return #(self.text or "") * 7 end
-function Object:SetAtlas(atlas) self.atlas, self.texture = atlas, nil end
+function Object:SetAtlas(atlas, useSize)
+    self.atlas, self.texture = atlas, nil
+    if useSize and atlas:match("Metal%-CornerBottom") then self:SetSize(95,100) end
+end
 function Object:SetTitle(text) self.title = text end
 
 -- The slot template: records what the game's bag code would draw.
@@ -467,6 +470,8 @@ function NineSliceUtil.ApplyLayoutByName(frame, name)
         for _, spec in ipairs(pieces) do
             local texture = frame[spec[1]]
             texture:SetAtlas(spec[2])
+            -- Native SetAtlas(..., true) restores dimensions on layout changes.
+            if spec[3] then texture:SetSize(95, spec[1]:match("^Top") and 95 or 100) end
             texture:SetTexCoord(0, 0, 0, 1, 1, 0, 1, 1)
             function texture:GetAtlas() return self.atlas end
             if spec[3] then
