@@ -96,6 +96,15 @@ assert(list:GetHeight()==barsHeight)
 assert(select(5,frame.content:GetPoint(2))==8)
 frame.tabBar.scripts.OnDragStart()
 assert(not frame.moving)
+local oldShift = IsShiftKeyDown
+IsShiftKeyDown = function() return true end
+list.scripts.OnDragStart()
+assert(not frame.moving)
+frame.tabBar.scripts.OnDragStart()
+assert(frame.moving and not frame.resizable)
+IsShiftKeyDown = oldShift
+frame.tabBar.scripts.OnDragStop()
+assert(not frame.moving and not frame.movable and BazDPS:Get("locked"))
 frame.grip.scripts.OnMouseDown(frame.grip,"LeftButton")
 assert(not frame.grip.scripts.OnUpdate)
 BazDPS:Command("unlock")
@@ -303,7 +312,7 @@ assert(not BazDPS:Get("locked"))
 Find(TestMenu,"Compact mode").action()
 assert(not BazDPS:Get("compact"))
 local stat=Find(TestMenu,"Statistic")
-assert(#stat.entries==10)
+assert(#stat.entries==11)
 Find(stat,"Healing done").action()
 assert(TestMetric==Enum.DamageMeterType.HealingDone and rows[1].dps.text=="8000")
 BazDPS:Set("showTotal",true)
@@ -402,3 +411,80 @@ assert(rows[1].dps.receivedFormat=="%.0f")
 BazDPS:Set("dpsDecimals",2)
 assert(rows[1].dps.receivedFormat=="%.2f" and rows[1].dps.text==secret)
 print("BazDPS smoke passed: window, combat rows, secret values, session tabs, settings, reset")
+
+-- One real menu path, one slash command and three independent windows.
+assert(not BazDPS.commands.rotation)
+BazDPS.Window:OpenMenu()
+Find(Find(TestMenu,"Add window"),"Healing per second").action()
+local healing = BazDPS.Windows[2]
+assert(BazDPSWindow2:IsShown() and TestMetric==Enum.DamageMeterType.Hps)
+assert(healing.config.metric=="hps" and BazDPS:Get("metric")=="dps")
+assert(healing.config.session=="current" and BazDPS:Get("session")=="overall")
+healing:SetWidth(410)
+assert(healing.config.window.width==410 and BazDPS:Get("window").width==widthBeforeReset)
+hovering=false
+healing:OpenMenu()
+local fade = Find(TestMenu,"Fade when not in use")
+fade.action()
+TestAdvance(2)
+assert(fade.selected() and BazDPSWindow2:GetAlpha()==0 and frame:GetAlpha()==1)
+fade.action()
+BazDPS:Set("fade",true)
+TestAdvance(2)
+assert(not fade.selected() and BazDPSWindow2:GetAlpha()==1 and frame:GetAlpha()==0)
+BazDPS:Set("fade",false)
+Find(TestMenu,"Compact mode").action()
+assert(healing.config.compact and not BazDPS:Get("compact"))
+
+local enemy = true
+function UnitExists() return enemy end
+function UnitCanAttack() return true end
+function GetNumSubgroupMembers() return 2 end
+function UnitIsUnit(unit) return unit=="raid2" end
+function UnitName(unit) return unit end
+local percents = { player=52, party1=100 }
+function UnitDetailedThreatSituation(unit,target)
+    assert(target=="target")
+    return false,0,percents[unit],123,456
+end
+local start = #TestFrames
+BazDPS:Command("add threat")
+local threat = BazDPS.Windows[3]
+local first
+for i=start+1,#TestFrames do
+    local f = TestFrames[i]
+    if f.player and f.dps and f.total then first=f break end
+end
+assert(first.player.text=="party1" and first.dps.text=="100%" and first.max==100)
+assert(not BazDPSWindow3.tabButtons.current:IsShown() and BazDPSWindow3.threatTitle:IsShown())
+enemy=false
+TestFire("PLAYER_TARGET_CHANGED")
+assert(not first:IsShown())
+enemy=true
+percents.party1=nil
+TestFire("PLAYER_TARGET_CHANGED")
+assert(first:IsShown() and first.player.text=="player" and first.dps.text=="52%")
+TestRaid=true
+function GetNumGroupMembers() return 2 end
+percents={raid1=10,raid2=80}
+TestFire("GROUP_ROSTER_UPDATE")
+assert(first.player.text=="raid2" and first.dps.text=="80%")
+first.dps.SetFormattedText=rows[1].dps.SetFormattedText
+percents.raid1=secret
+threat:Refresh()
+assert(first.value==secret and first.rank.text=="" and first.dps.text==secret)
+TestRaid=false
+BazDPS:Command("hide")
+assert(not BazDPSWindow2:IsShown() and not BazDPSWindow3:IsShown())
+BazDPS:Command("show")
+BazDPS:Command("test")
+assert(first:IsShown() and first.dps.text=="100%")
+BazDPS:Command("test")
+BazDPSWindow2.bazClose.scripts.OnClick()
+BazDPS:Set("showHeaders",false)
+assert(not BazDPSWindow2:IsShown() and not BazDPSDB.extraWindows[2] and BazDPSWindow3:IsShown())
+BazDPS:Command("add damage")
+assert(BazDPS.Windows[2]==healing and healing.config.metric=="damage" and not healing.config.compact)
+BazDPS:ResetSettings()
+assert(not BazDPSWindow2:IsShown() and not BazDPSWindow3:IsShown())
+print("Independent windows, HPS, threat, targeting, restricted values and reuse passed")

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: BazDPS
-## Notes: Damage meter and independent spell suggestions with optional BazBars highlights.
+## Notes: Multi-window combat meter for damage, healing and live target threat.
 ## Author: Baz4k
 ## Version: 002
 ## X-License: MIT
@@ -20,5 +20,4 @@ Meter.lua
 Settings.lua
 Window.lua
 Options.lua
-Rotation.lua
 UserGuide.lua

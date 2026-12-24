@@ -1,3 +1,10 @@
+# Unreleased
+
+- Open additional meters from the right-click menu or use /bdps add hps and /bdps add threat.
+- Follow live threat against your current enemy alongside damage and healing.
+- Save each window's position, size, statistic, session, lock, compact mode and idle fading independently.
+- Retired experimental spell suggestions and action bar highlights.
+
 # BazDPS v002
 
 - Try experimental spell suggestions for all nine Forever classes. They're off by default. Open BazDPS settings, choose **Rotation**, and turn on **Suggest spells**.

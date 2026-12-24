@@ -2,7 +2,6 @@
 local host = BazDPS
 local Meter = host.Meter
 local Section, Add, Button = host:NewSettingsSpec()
-local function NoFade() return not host:Get("fade") end
 local function NoRate() return not Meter:HasSecondary() end
 
 Section("visibility", "Visibility", 1)
@@ -33,14 +32,14 @@ Add("controls", "wheelStep", "Bars per mouse-wheel step", "slider", 1, {
 })
 Section("reset", "Start over", 90)
 Button("reset", "resetSettings", "Reset settings", function() host:ResetSettings() end, {
-    confirm = true, confirmText = "Restore the BazDPS settings to their defaults? Window position and width are kept. Combat sessions are kept.",
+    confirm = true, confirmText = "Restore the BazDPS settings to their defaults? Extra windows are removed. Main position and width are kept. Combat sessions are kept.",
     desc = "Restore default preferences and keep the recorded combat data."
 })
 
 Section("data", "Combat data", 1)
 Add("data", "metric", "Meter statistic", "select", "dps", {
     values = Meter.VIEW_LABELS, sorting = Meter.VIEW_ORDER,
-    desc = "Choose what the game ranks and displays, including damage, healing, absorbs, damage taken and combat actions."
+    desc = "Choose the main statistic. Right-click a meter and choose Add window to track more statistics. Threat follows your current enemy."
 })
 Add("data", "session", "Combat session", "select", "current", {
     values = { current = "Current fight", overall = "Overall" },
@@ -77,14 +76,14 @@ Add("window", "locked", "Lock window", "toggle", false, {
     desc = "Prevent moving or resizing the meter and hide the bottom strip and close button."
 })
 Add("window", "fade", "Fade when not in use", "toggle", false, {
-    desc = "Fade the entire meter outside combat when the mouse is away. It appears in combat, when hovered or while test mode is active."
+    desc = "Fade the main window when idle outside combat. Right-click each extra window to set its own preference. Fade delay and speed are shared."
 })
 Add("window", "fadeDelay", "Fade delay (seconds)", "slider", 1, {
-    min = 0, max = 5, step = .5, live = true, disabled = NoFade,
+    min = 0, max = 5, step = .5, live = true,
     desc = "How long the meter remains visible after combat or mouse interaction ends."
 })
 Add("window", "fadeDuration", "Fade speed (seconds)", "slider", .6, {
-    min = .2, max = 1.5, step = .1, live = true, disabled = NoFade,
+    min = .2, max = 1.5, step = .1, live = true,
     desc = "How long the entire meter takes to fade out."
 })
 Add("window", "bgOpacity", "Background opacity", "slider", .82, {

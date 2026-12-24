@@ -7,8 +7,9 @@ host.Meter = Meter
 
 -- Each view keeps the native combat ranking and chooses which two values
 -- can be displayed. Event counters have only a total.
-Meter.VIEW_ORDER = { "dps", "damage", "hps", "healing", "absorbs", "taken", "avoidable", "interrupts", "dispels", "deaths" }
+Meter.VIEW_ORDER = { "dps", "damage", "hps", "threat", "healing", "absorbs", "taken", "avoidable", "interrupts", "dispels", "deaths" }
 Meter.VIEWS = {
+    threat = { label = "Threat", primary = "percent", amount = "Threat %" },
     dps        = { label = "Damage per second", api = "Dps", primary = "rate", amount = "Damage", rate = "DPS" },
     damage     = { label = "Damage done", api = "DamageDone", primary = "amount", amount = "Damage", rate = "DPS" },
     hps        = { label = "Healing per second", api = "Hps", primary = "rate", amount = "Healing", rate = "HPS" },
@@ -66,7 +67,9 @@ local function SampleSession(mode, view)
     local sources, total = {}, 0
     for index, sample in ipairs(samples) do
         local amount = math.floor(sample[3] * seconds + 45 * math.sin(seconds / 4 + index) + .5)
-        if view.primary == "count" then
+        if view.primary == "percent" then
+            amount = index == 2 and 100 or math.floor(amount / seconds)
+        elseif view.primary == "count" then
             local interval = view.api == "Deaths" and 30 or 18
             amount = math.floor(seconds * (1 + index % 6) / (interval * 3))
         elseif view.api == "HealingDone" or view.api == "Hps" or view.api == "Absorbs" then
@@ -84,12 +87,47 @@ local function SampleSession(mode, view)
         total = total + amount
     end
     table.sort(sources, function(a, b) return a.totalAmount > b.totalAmount end)
-    return { combatSources = sources, maxAmount = sources[1].totalAmount, totalAmount = total, durationSeconds = seconds }
+    return { combatSources = sources, maxAmount = view.primary == "percent" and 100 or sources[1].totalAmount, totalAmount = total, durationSeconds = seconds }
+end
+
+-- Threat belongs to a particular enemy, independent of combat sessions.
+local function TargetThreat()
+    if not UnitDetailedThreatSituation then return nil, "Threat unavailable on this client." end
+    if not UnitExists("target") or not UnitCanAttack("player", "target") then
+        return nil, "Target an enemy to see threat."
+    end
+    local sources, unranked = {}, false
+    local raid = IsInRaid()
+    local count = raid and GetNumGroupMembers() or GetNumSubgroupMembers()
+    for i = raid and 1 or 0, count do
+        local unit = i == 0 and "player" or (raid and "raid" or "party") .. i
+        local ok, _, _, percent = pcall(UnitDetailedThreatSituation, unit, "target")
+        if not ok then return nil, "Threat temporarily unavailable." end
+        local restricted = issecretvalue and issecretvalue(percent)
+        if restricted or type(percent) == "number" then
+            if restricted then unranked = true end
+            local _, class = UnitClass(unit)
+            if issecretvalue and issecretvalue(class) then class = nil end
+            sources[#sources + 1] = {
+                name = UnitName(unit), classFilename = class, totalAmount = percent,
+                isLocalPlayer = unit == "player" or UnitIsUnit(unit, "player"), order = i,
+            }
+        end
+    end
+    if #sources == 0 then return nil, "Waiting for threat..." end
+    if not unranked then
+        table.sort(sources, function(a, b)
+            if a.totalAmount == b.totalAmount then return a.order < b.order end
+            return a.totalAmount > b.totalAmount
+        end)
+    end
+    return { combatSources = sources, maxAmount = 100, unranked = unranked }
 end
 
 function Meter:Read(mode)
     local view = self:View()
     if self:IsTesting() then return SampleSession(mode, view) end
+    if view == self.VIEWS.threat then return TargetThreat() end
     local api = C_DamageMeter
     local sessions = Enum and Enum.DamageMeterSessionType
     local metrics = Enum and Enum.DamageMeterType
@@ -134,6 +172,8 @@ local function DrawNumber(label, value, kind, format)
         else
             label:SetFormattedText(format, value)
         end
+    elseif kind == "percent" then
+        label:SetFormattedText("%.0f%%", value)
     elseif kind == "count" then
         label:SetFormattedText("%.0f", value)
     elseif host:Get("abbreviateTotals") and AbbreviateNumbers then

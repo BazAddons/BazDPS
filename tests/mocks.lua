@@ -90,4 +90,3 @@ MenuUtil = { CreateContextMenu = function(owner, generator)
 end }
 function UnitClass() return "Mage","MAGE" end
 function UnitCanAttack() return false end
-function widget:SetRotation(angle) self.angle=angle end
