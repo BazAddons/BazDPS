@@ -16,7 +16,7 @@ BazDPS = private.BazHost:Create({
     end,
 })
 local host = BazDPS
-host.ICON = "Interface\\Icons\\Ability_Warrior_OffensiveStance"
+host.ICON = "Interface\\AddOns\\BazDPS\\Skin\\Assets\\BazDPS"
 host.defaults.window = {}
 
 function host:Toggle()

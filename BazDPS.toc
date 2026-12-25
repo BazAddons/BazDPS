@@ -8,7 +8,7 @@
 ## X-Curse-Project-ID: 1893993
 ## Category: Combat
 ## SavedVariables: BazDPSDB, BazErrorsDB
-## IconTexture: Interface\Icons\Ability_Warrior_OffensiveStance
+## IconTexture: Interface\AddOns\BazDPS\Skin\Assets\BazDPS
 
 Libs/BazSettings.lua
 Libs/BazLauncher.lua
