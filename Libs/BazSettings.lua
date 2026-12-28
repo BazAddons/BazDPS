@@ -5571,9 +5571,13 @@ local function WindowTabs(host, f, opts)
     f:HookScript("OnSizeChanged", function() f:LayoutTabs() end)
 end
 
+-- Crop the bevel baked into item icons, leaving the native tab as the frame.
+local TAB_ICON_INSET = 5 / 64
 local function SideTabFace(tab, asset)
     local width, height = tab.pullArt:GetWidth(), tab.pullArt:GetHeight()
     local cut = 4.5
+    local span = 1 - 2 * TAB_ICON_INSET
+    local dx, dy = span / width, span / height
     local face = {}
     for i = 0, 9 do
         local x = i * cut / 9
@@ -5582,28 +5586,35 @@ local function SideTabFace(tab, asset)
         band:SetSize(i == 9 and width - cut or cut / 9, height - 2 * (cut - x))
         if asset then
             -- Sample each strip at its original position in the inset icon.
-            local dx, dy = .9375 / width, .9375 / height
-            local top = .03125 + (cut - x) * dy
+            local top = TAB_ICON_INSET + (cut - x) * dy
             band:SetTexture(asset)
-            band:SetTexCoord(.03125 + x * dx, .03125 + (x + band:GetWidth()) * dx, top, 1 - top)
+            band:SetTexCoord(TAB_ICON_INSET + x * dx, TAB_ICON_INSET + (x + band:GetWidth()) * dx, top, 1 - top)
         end
         face[#face + 1] = band
     end
     return face
 end
 
-local function WindowSideTab(window, spec, rightSide)
+local function WindowSideTab(window, spec, rightSide, leftIconOffsetX)
     local tab = CreateFrame("Frame", spec.name, window, "LargeSideTabButtonTemplate")
     tab.tooltipText = spec.title
-    -- The game's native shell faces right. Mirror its art only for left tabs.
-    if not rightSide then
+    -- Native tabs face right. Flip only the shell, keeping the item's
+    -- artwork upright and the original button and click handler intact.
+    local nativeOffsets = tab.GetIconAnchorOffsetsForTabArt
+    local function mirroredOffsets(self)
+        local x, y = nativeOffsets(self)
+        return -x + (leftIconOffsetX or 0), y
+    end
+    local function flipShell(right)
         for _, region in ipairs({ tab.Background, tab.HighlightTexture, tab.SelectedTexture, tab.TabGlow }) do
             local a, b, c, d, e, f, g, h = region:GetTexCoord()
             region:SetTexCoord(e, f, g, h, a, b, c, d)
         end
-        local x, y = tab:GetIconAnchorOffsetsForTabArt()
-        tab.GetIconAnchorOffsetsForTabArt = function() return -x, y end
+        tab.GetIconAnchorOffsetsForTabArt = right and nativeOffsets or mirroredOffsets
         tab:InitializeIconAnchoring()
+    end
+    if not rightSide then
+        flipShell(false)
         tab.Icon:Hide()
     end
     local art = rightSide and tab.Icon or tab:CreateTexture(nil, "ARTWORK")
@@ -5611,7 +5622,6 @@ local function WindowSideTab(window, spec, rightSide)
     tab.Icon:SetSize(size, size)
     art:SetSize(size, size)
     if not rightSide then art:SetPoint("CENTER", tab.Icon, "CENTER") end
-    art:SetTexCoord(.03125, .96875, .03125, .96875)
     art:SetVertexColor(1, 1, 1)
     art:SetAlpha(1)
     local asset = spec.icon
@@ -5620,11 +5630,22 @@ local function WindowSideTab(window, spec, rightSide)
         art:SetTexture(asset)
     end
     tab.pullArt = art
-    if spec.chamfer and not rightSide then
-        tab.face = SideTabFace(tab, asset)
-        art:Hide()
-    else
-        art:Show()
+    local function updateFace()
+        art:SetTexCoord(TAB_ICON_INSET, 1-TAB_ICON_INSET, TAB_ICON_INSET, 1-TAB_ICON_INSET)
+        local cut = spec.chamfer and not rightSide
+        if cut and not tab.face then tab.face = SideTabFace(tab, art:GetTexture()) end
+        if tab.face then
+            for _, piece in ipairs(tab.face) do piece:SetShown(cut) end
+        end
+        art:SetShown(not cut)
+    end
+    updateFace()
+    function tab:SetTabSide(right)
+        if right == rightSide then return end
+        rightSide = right
+        self.anchorX = nil
+        flipShell(right)
+        updateFace()
     end
     tab:SetChecked(false)
     -- Offset is drawer travel in parent units. Only the Options border
@@ -5650,6 +5671,17 @@ function BazUI:AttachWindowSideTabs(window, specs, onSelect, opts)
     local rightSide = opts.side == "right"
     local strip = { buttons = {}, order = {} }
     window.bazSideTabs = strip
+    function strip:SetSide(side)
+        assert(side == "left" or side == "right", "Invalid tab side")
+        local right = side == "right"
+        if rightSide == right then return end
+        rightSide = right
+        for id, tab in pairs(self.buttons) do
+            tab:SetTabSide(right)
+            if tab.bazDisabled then self:SetEnabled(id, false, tab.tooltipText) end
+        end
+        self:Layout()
+    end
     function strip:SetSelected(id)
         self.selected = id
         for key, tab in pairs(self.buttons) do tab:SetChecked(key == id) end
@@ -5701,7 +5733,7 @@ function BazUI:AttachWindowSideTabs(window, specs, onSelect, opts)
     function strip:AddTab(spec)
         local id = spec.id or #self.order + 1
         assert(not self.buttons[id], "Duplicate side tab")
-        local tab = WindowSideTab(window, spec, rightSide)
+        local tab = WindowSideTab(window, spec, rightSide, opts.leftIconOffsetX)
         tab.bazTitle = spec.title
         self.buttons[id] = tab
         self.order[#self.order + 1] = tab

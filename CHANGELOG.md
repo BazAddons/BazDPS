@@ -1,3 +1,8 @@
+# BazDPS v004
+
+- Added the lightning meter icon to the addon list and in-game launcher.
+- Updated bundled BazLib to improve icon cropping on side tabs.
+
 # BazDPS v003
 
 - Fixed overlapping side borders when short meter windows fade.
